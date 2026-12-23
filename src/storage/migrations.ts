@@ -47,4 +47,16 @@ CREATE TABLE IF NOT EXISTS agent_sessions (
 );
 `,
   },
+  {
+    name: '002_model_preferences.sql',
+    sql: `
+CREATE TABLE IF NOT EXISTS user_model_preferences (
+  user_id TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, provider)
+);
+`,
+  },
 ];

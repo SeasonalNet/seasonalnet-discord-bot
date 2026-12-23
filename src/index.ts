@@ -23,6 +23,7 @@ import {
 import type { AppContext } from './core/app-context.js';
 import { Database } from './storage/database.js';
 import { SeasonalAgentClient } from './integrations/seasonal-agent.js';
+import { AnthropicCompatibleClient, OpenAICompatibleClient } from './integrations/completions.js';
 import { loadModules } from './modules/index.js';
 import { errorEmbed, configureEmbeds } from './ui/embeds.js';
 import { ensureScope } from './core/command-helpers.js';
@@ -151,6 +152,26 @@ async function main(): Promise<void> {
     seasonalAgentToken,
     settings.integrations.seasonal_agent.timeout_ms,
   );
+  const completionClients: AppContext['completionClients'] = {
+    ...(settings.integrations.openai.enabled
+      ? {
+          openai: new OpenAICompatibleClient(
+            settings.integrations.openai.base_url,
+            requireEnv(settings.integrations.openai.api_key_env),
+            settings.integrations.openai.timeout_ms,
+          ),
+        }
+      : {}),
+    ...(settings.integrations.anthropic.enabled
+      ? {
+          anthropic: new AnthropicCompatibleClient(
+            settings.integrations.anthropic.base_url,
+            requireEnv(settings.integrations.anthropic.api_key_env),
+            settings.integrations.anthropic.timeout_ms,
+          ),
+        }
+      : {}),
+  };
 
   const appContext: AppContext = {
     client,
@@ -158,6 +179,7 @@ async function main(): Promise<void> {
     logger,
     database,
     seasonalAgent,
+    completionClients,
   };
 
   const registry = new CommandRegistry();

@@ -52,6 +52,19 @@ integrations:
     base_url: http://127.0.0.1:8765
     timeout_ms: 30000
     bot_token_env: SEASONAL_AGENT_BOT_TOKEN
+  # Enable either direct provider independently; /ask targets select the provider.
+  openai:
+    enabled: false
+    base_url: https://api.openai.com/v1
+    timeout_ms: 30000
+    api_key_env: OPENAI_API_KEY
+    default_model: gpt-4o-mini
+  anthropic:
+    enabled: false
+    base_url: https://api.anthropic.com/v1
+    timeout_ms: 30000
+    api_key_env: ANTHROPIC_API_KEY
+    default_model: claude-sonnet-4-5
 
 agents:
   max_question_length: 1500
@@ -61,16 +74,19 @@ agents:
     seasonalnet:
       display_name: SeasonalNet
       description: General SeasonalNet assistant workflows.
+      provider: seasonal_agent
       agent_profile: seasonalnet
       enabled: true
     homelab:
       display_name: Homelab
       description: Homelab and infrastructure inspection workflows.
+      provider: seasonal_agent
       agent_profile: homelab
       enabled: true
     repo:
       display_name: Repo
       description: Read-only repository inspection workflows.
+      provider: seasonal_agent
       agent_profile: repo
       enabled: true
 

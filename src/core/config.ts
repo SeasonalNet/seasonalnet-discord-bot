@@ -47,10 +47,23 @@ export interface PresenceConfig {
   activities: PresenceActivityEntry[];
 }
 
+export type AgentProvider = 'seasonal_agent' | 'openai' | 'anthropic';
+
+export interface CompletionProviderSettings {
+  enabled: boolean;
+  base_url: string;
+  timeout_ms: number;
+  api_key_env: string;
+  default_model: string;
+}
+
 export interface AgentTargetSettings {
   display_name: string;
   description: string;
-  agent_profile: string;
+  provider: AgentProvider;
+  agent_profile?: string;
+  model?: string;
+  system_prompt?: string;
   enabled: boolean;
 }
 
@@ -100,6 +113,8 @@ export interface Settings {
       timeout_ms: number;
       bot_token_env: string;
     };
+    openai: CompletionProviderSettings;
+    anthropic: CompletionProviderSettings;
   };
   agents: {
     max_question_length: number;
@@ -274,6 +289,20 @@ const DEFAULTS: Settings = {
       timeout_ms: 30_000,
       bot_token_env: 'SEASONAL_AGENT_BOT_TOKEN',
     },
+    openai: {
+      enabled: false,
+      base_url: 'https://api.openai.com/v1',
+      timeout_ms: 30_000,
+      api_key_env: 'OPENAI_API_KEY',
+      default_model: '',
+    },
+    anthropic: {
+      enabled: false,
+      base_url: 'https://api.anthropic.com/v1',
+      timeout_ms: 30_000,
+      api_key_env: 'ANTHROPIC_API_KEY',
+      default_model: '',
+    },
   },
   agents: {
     max_question_length: 1500,
@@ -283,18 +312,21 @@ const DEFAULTS: Settings = {
       seasonalnet: {
         display_name: 'SeasonalNet',
         description: 'General SeasonalNet assistant workflows.',
+        provider: 'seasonal_agent',
         agent_profile: 'seasonalnet',
         enabled: true,
       },
       homelab: {
         display_name: 'Homelab',
         description: 'Homelab and infrastructure inspection workflows.',
+        provider: 'seasonal_agent',
         agent_profile: 'homelab',
         enabled: true,
       },
       repo: {
         display_name: 'Repo',
         description: 'Read-only repository inspection workflows.',
+        provider: 'seasonal_agent',
         agent_profile: 'repo',
         enabled: true,
       },
@@ -396,14 +428,27 @@ export function loadSettings(): Settings {
         ...DEFAULTS.integrations.seasonal_agent,
         ...(parsed.integrations?.seasonal_agent ?? {}),
       },
+      openai: {
+        ...DEFAULTS.integrations.openai,
+        ...(parsed.integrations?.openai ?? {}),
+      },
+      anthropic: {
+        ...DEFAULTS.integrations.anthropic,
+        ...(parsed.integrations?.anthropic ?? {}),
+      },
     },
     agents: {
       ...DEFAULTS.agents,
       ...(parsed.agents ?? {}),
-      targets: {
-        ...DEFAULTS.agents.targets,
-        ...(parsed.agents?.targets ?? {}),
-      },
+      targets: Object.fromEntries(
+        Object.entries({
+          ...DEFAULTS.agents.targets,
+          ...(parsed.agents?.targets ?? {}),
+        }).map(([targetId, target]) => [
+          targetId,
+          { ...target, provider: target.provider ?? 'seasonal_agent' },
+        ]),
+      ) as Settings['agents']['targets'],
     },
     moderation: {
       ...DEFAULTS.moderation,
@@ -431,13 +476,36 @@ export function loadSettings(): Settings {
     throw new Error(`agents.default_target must reference an enabled target. Got: ${merged.agents.default_target}`);
   }
 
+  for (const [provider, providerSettings] of Object.entries({
+    openai: merged.integrations.openai,
+    anthropic: merged.integrations.anthropic,
+  })) {
+    if (providerSettings.enabled && !providerSettings.default_model.trim()) {
+      throw new Error(`integrations.${provider}.default_model must be set when the provider is enabled.`);
+    }
+  }
+
   for (const [targetId, target] of Object.entries(merged.agents.targets)) {
     if (!/^[a-z0-9-]{1,32}$/.test(targetId)) {
       throw new Error(`Invalid agent target id: ${targetId}. Use lowercase letters, numbers, and hyphens only.`);
     }
 
-    if (!target.agent_profile.trim()) {
-      throw new Error(`Agent target ${targetId} must set a non-empty agent_profile.`);
+    if (!['seasonal_agent', 'openai', 'anthropic'].includes(target.provider)) {
+      throw new Error(`Invalid provider for agent target ${targetId}: ${target.provider}`);
+    }
+
+    if (target.provider === 'seasonal_agent' && !target.agent_profile?.trim()) {
+      throw new Error(`Agent target ${targetId} must set a non-empty agent_profile for seasonal_agent.`);
+    }
+
+    if (target.provider !== 'seasonal_agent') {
+      const providerSettings = merged.integrations[target.provider];
+      if (!providerSettings.enabled) {
+        throw new Error(`Agent target ${targetId} uses disabled provider ${target.provider}.`);
+      }
+      if (!(target.model ?? providerSettings.default_model).trim()) {
+        throw new Error(`Agent target ${targetId} must set model or configure a provider default_model.`);
+      }
     }
   }
 

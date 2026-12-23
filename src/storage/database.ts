@@ -253,6 +253,24 @@ export class Database {
     `).run(detailsJson, id);
   }
 
+  setModelPreference(userId: string, provider: 'openai' | 'anthropic', model: string): void {
+    this.db.prepare(`
+      INSERT INTO user_model_preferences (user_id, provider, model, updated_at)
+      VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT(user_id, provider) DO UPDATE SET
+        model = excluded.model,
+        updated_at = CURRENT_TIMESTAMP
+    `).run(userId, provider, model);
+  }
+
+  getModelPreference(userId: string, provider: 'openai' | 'anthropic'): string | undefined {
+    const row = this.db.prepare(`
+      SELECT model FROM user_model_preferences
+      WHERE user_id = ? AND provider = ?
+    `).get(userId, provider) as { model?: string } | undefined;
+    return row?.model;
+  }
+
   touchAgentSession(sessionId: string, target: string, userId: string, guildId?: string, channelId?: string): void {
     const statement = this.db.prepare(`
       INSERT INTO agent_sessions (

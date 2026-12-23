@@ -154,13 +154,25 @@ Then edit at least these sections:
 - `timeout_ms`: upstream timeout
 - `bot_token_env`: env var name holding the backend token
 
+### `integrations.openai` and `integrations.anthropic`
+
+- `enabled`: enable the direct compatible API client
+- `base_url`: provider-compatible API base URL (supports llama.cpp/vLLM and other compatible servers)
+- `timeout_ms`: upstream timeout
+- `api_key_env`: env var containing the API key
+- `default_model`: fallback model for targets using that provider
+
+Targets can set `provider: seasonal_agent`, `provider: openai`, or `provider: anthropic`. Direct targets may also set `model` and `system_prompt`. `/ask model:<id>` overrides the model for one request; `/model provider:<provider> model:<id>` persists a per-user preference for direct providers.
+
 ### `agents`
 
 - `default_target`
 - `max_question_length`
 - `targets.<id>.display_name`
 - `targets.<id>.description`
-- `targets.<id>.agent_profile`
+- `targets.<id>.provider`
+- `targets.<id>.agent_profile` (required for `seasonal_agent`)
+- `targets.<id>.model` and optional `targets.<id>.system_prompt` for direct providers
 - `targets.<id>.enabled`
 
 ### `moderation`
