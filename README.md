@@ -249,9 +249,11 @@ state instead.
 
 ## Slash command deployment
 
-Commands must be deployed to Discord before use.
+By default, the bot syncs its current slash command definitions to every guild it
+is connected to at startup and when it joins a new guild. Set
+`commands.auto_sync: false` in `config.yaml` to disable runtime synchronization.
 
-For a normal guild-scoped deployment:
+For a one-time/manual guild-scoped deployment:
 
 ```bash
 pnpm deploy:commands

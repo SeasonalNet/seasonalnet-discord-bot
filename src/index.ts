@@ -5,6 +5,7 @@ import {
   DiscordAPIError,
   Events,
   GatewayIntentBits,
+  REST,
   type ChatInputCommandInteraction,
   type InteractionReplyOptions,
 } from 'discord.js';
@@ -12,6 +13,7 @@ import {
 import { loadSettings, requireEnv } from './core/config.js';
 import { Logger } from './core/logger.js';
 import { CommandRegistry } from './core/command-registry.js';
+import { syncGuildCommands } from './core/command-sync.js';
 import { buildRequestContext } from './core/context.js';
 import {
   BotError,
@@ -145,6 +147,8 @@ async function main(): Promise<void> {
   const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
   });
+  const clientId = requireEnv(settings.bot.client_id_env);
+  const commandRest = new REST().setToken(botToken);
 
   const database = new Database(settings.database.path);
   const seasonalAgent = new SeasonalAgentClient(
@@ -200,6 +204,20 @@ async function main(): Promise<void> {
     logger,
   );
 
+  const syncCommands = async (guildIds: Iterable<string>): Promise<void> => {
+    if (!settings.commands.auto_sync) {
+      return;
+    }
+
+    const commandPayload = registry.all().map((command) => command.data.toJSON());
+    await syncGuildCommands(guildIds, clientId, commandPayload, commandRest, (guildId, error) => {
+      logger.error('Could not sync slash commands to guild.', {
+        guildId,
+        error: describeError(error),
+      });
+    });
+  };
+
   client.once(Events.ClientReady, (readyClient) => {
     logger.info('Discord bot ready.', {
       user: readyClient.user.tag,
@@ -208,6 +226,19 @@ async function main(): Promise<void> {
 
     readyClient.user.setStatus(settings.bot.status);
     rotator.start();
+    void syncCommands(readyClient.guilds.cache.keys()).then(() => {
+      if (settings.commands.auto_sync) {
+        logger.info('Slash command sync complete.', { guilds: readyClient.guilds.cache.size });
+      }
+    });
+  });
+
+  client.on(Events.GuildCreate, (guild) => {
+    void syncCommands([guild.id]).then(() => {
+      if (settings.commands.auto_sync) {
+        logger.info('Slash commands synced to newly joined guild.', { guildId: guild.id });
+      }
+    });
   });
 
   client.on(Events.Error, (error) => {

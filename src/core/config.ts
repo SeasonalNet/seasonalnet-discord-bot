@@ -86,6 +86,9 @@ export interface WelcomeConfig {
 }
 
 export interface Settings {
+  commands: {
+    auto_sync: boolean;
+  };
   bot: {
     token_env: string;
     client_id_env: string;
@@ -263,6 +266,9 @@ const DEFAULT_WELCOME_GUILD: WelcomeGuildSettings = {
 };
 
 const DEFAULTS: Settings = {
+  commands: {
+    auto_sync: true,
+  },
   bot: {
     token_env: 'SEASONALNET_BOT_TOKEN',
     client_id_env: 'SEASONALNET_BOT_CLIENT_ID',
@@ -402,6 +408,7 @@ export function loadSettings(): Settings {
   const merged: Settings = {
     ...DEFAULTS,
     ...parsed,
+    commands: { ...DEFAULTS.commands, ...(parsed.commands ?? {}) },
     bot: (() => {
       const pb: Partial<Settings['bot']> = parsed.bot ?? {};
       let presence: PresenceConfig;

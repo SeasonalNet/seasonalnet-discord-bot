@@ -1,3 +1,7 @@
+commands:
+  # Keep this enabled to publish the current slash command definitions to every guild the bot is in.
+  auto_sync: true
+
 bot:
   token_env: SEASONALNET_BOT_TOKEN
   client_id_env: SEASONALNET_BOT_CLIENT_ID
