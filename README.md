@@ -26,6 +26,9 @@ A SeasonalNet Discord bot for utility, moderation, welcome automation, and agent
 - `/audit`
 - `/modlog`
 - `/version`
+- `/search query:<words>` — search the built-in command and FAQ catalog
+- `/event create|list|rsvp|cancel` — create and manage community events; RSVP reminders are sent by DM about one hour before start
+- `/suggest idea:<text>` — privately submit a suggestion to the configured public channel
 
 ### Moderation
 
@@ -188,6 +191,10 @@ Targets can set `provider: seasonal_agent`, `provider: openai`, or `provider: an
 - per-guild welcome settings
 - delivery mode: `channel`, `dm`, or `channel_and_dm`
 - `channel_id`, template text, mention behavior, and optional auto-delete timing
+
+### `community.suggestions`
+
+- `guilds.<guild_id>.channel_id`: destination for private `/suggest` submissions
 
 ### `fox`
 

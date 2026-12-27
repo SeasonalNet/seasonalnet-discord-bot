@@ -97,6 +97,12 @@ export interface FoxConfig {
   guilds: Record<string, FoxGuildSettings>;
 }
 
+export interface CommunityConfig {
+  suggestions: {
+    guilds: Record<string, { channel_id: string }>;
+  };
+}
+
 export interface Settings {
   commands: {
     auto_sync: boolean;
@@ -149,6 +155,7 @@ export interface Settings {
   };
   welcome: WelcomeConfig;
   fox: FoxConfig;
+  community: CommunityConfig;
   cdn: {
     /** Base URL for the SeasonalNet icon CDN. Defaults to https://cdn.seasonalnet.org */
     icon_base_url: string;
@@ -369,6 +376,9 @@ const DEFAULTS: Settings = {
     enabled: false,
     guilds: {},
   },
+  community: {
+    suggestions: { guilds: {} },
+  },
   cdn: {
     icon_base_url: 'https://cdn.seasonalnet.org',
   },
@@ -503,6 +513,11 @@ export function loadSettings(): Settings {
         ]),
       ),
     },
+    community: {
+      suggestions: {
+        guilds: Object.fromEntries(Object.entries(parsed.community?.suggestions?.guilds ?? {}).map(([guildId, value]) => [guildId, { channel_id: value.channel_id ?? '' }])),
+      },
+    },
     cdn: { ...DEFAULTS.cdn, ...(parsed.cdn ?? {}) },
   };
 
@@ -545,6 +560,15 @@ export function loadSettings(): Settings {
       if (!(target.model ?? providerSettings.default_model).trim()) {
         throw new Error(`Agent target ${targetId} must set model or configure a provider default_model.`);
       }
+    }
+  }
+
+  for (const [guildId, suggestionSettings] of Object.entries(merged.community.suggestions.guilds)) {
+    if (!/^\d{16,20}$/.test(guildId)) {
+      throw new Error(`Invalid community suggestions guild id: ${guildId}. Expected a Discord snowflake.`);
+    }
+    if (!/^\d{16,20}$/.test(suggestionSettings.channel_id)) {
+      throw new Error(`Community suggestions guild ${guildId} has an invalid channel_id.`);
     }
   }
 

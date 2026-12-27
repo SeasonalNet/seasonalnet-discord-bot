@@ -253,6 +253,56 @@ export class Database {
     `).run(detailsJson, id);
   }
 
+  createCommunityEvent(input: { guildId: string; creatorId: string; title: string; description: string; startsAt: number; channelId: string }): number {
+    const result = this.db.prepare(`
+      INSERT INTO community_events (guild_id, creator_id, title, description, starts_at, channel_id)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(input.guildId, input.creatorId, input.title, input.description, input.startsAt, input.channelId);
+    return Number(result.lastInsertRowid);
+  }
+
+  listCommunityEvents(guildId: string, now: number): Array<{ id: number; guildId: string; creatorId: string; title: string; description: string; startsAt: number; channelId: string; reminderSent: boolean }> {
+    const rows = this.db.prepare(`
+      SELECT id, guild_id, creator_id, title, description, starts_at, channel_id, reminder_sent
+      FROM community_events WHERE guild_id = ? AND cancelled = 0 AND starts_at > ? ORDER BY starts_at LIMIT 20
+    `).all(guildId, now) as Array<{ id: number; guild_id: string; creator_id: string; title: string; description: string; starts_at: number; channel_id: string; reminder_sent: number }>;
+    return rows.map((row) => ({ id: row.id, guildId: row.guild_id, creatorId: row.creator_id, title: row.title, description: row.description, startsAt: row.starts_at, channelId: row.channel_id, reminderSent: row.reminder_sent === 1 }));
+  }
+
+  addEventRsvp(eventId: number, guildId: string, userId: string): boolean {
+    const event = this.db.prepare('SELECT 1 AS present FROM community_events WHERE id = ? AND guild_id = ? AND cancelled = 0').get(eventId, guildId);
+    if (!event) return false;
+    this.db.prepare('INSERT OR IGNORE INTO community_event_rsvps (event_id, guild_id, user_id) VALUES (?, ?, ?)').run(eventId, guildId, userId);
+    return true;
+  }
+
+  cancelCommunityEvent(eventId: number, guildId: string, creatorId: string): boolean {
+    const result = this.db.prepare('UPDATE community_events SET cancelled = 1 WHERE id = ? AND guild_id = ? AND creator_id = ? AND cancelled = 0').run(eventId, guildId, creatorId);
+    return Number(result.changes) > 0;
+  }
+
+  getDueCommunityReminders(now: number): Array<{ id: number; guildId: string; creatorId: string; title: string; description: string; startsAt: number; channelId: string; reminderSent: boolean }> {
+    const rows = this.db.prepare(`
+      SELECT id, guild_id, creator_id, title, description, starts_at, channel_id, reminder_sent
+      FROM community_events WHERE cancelled = 0 AND reminder_sent = 0 AND starts_at > ? AND starts_at <= ?
+    `).all(now, now + 60 * 60 * 1000) as Array<{ id: number; guild_id: string; creator_id: string; title: string; description: string; starts_at: number; channel_id: string; reminder_sent: number }>;
+    return rows.map((row) => ({ id: row.id, guildId: row.guild_id, creatorId: row.creator_id, title: row.title, description: row.description, startsAt: row.starts_at, channelId: row.channel_id, reminderSent: row.reminder_sent === 1 }));
+  }
+
+  getEventRsvps(eventId: number, guildId: string): string[] {
+    const rows = this.db.prepare('SELECT user_id FROM community_event_rsvps WHERE event_id = ? AND guild_id = ? ORDER BY created_at').all(eventId, guildId) as Array<{ user_id: string }>;
+    return rows.map((row) => row.user_id);
+  }
+
+  markCommunityReminderSent(eventId: number): void {
+    this.db.prepare('UPDATE community_events SET reminder_sent = 1 WHERE id = ?').run(eventId);
+  }
+
+  saveSuggestion(input: { guildId: string; userId: string; messageId: string; content: string }): number {
+    const result = this.db.prepare('INSERT INTO community_suggestions (guild_id, user_id, message_id, content) VALUES (?, ?, ?, ?)').run(input.guildId, input.userId, input.messageId, input.content);
+    return Number(result.lastInsertRowid);
+  }
+
   getFoxPostDate(guildId: string): string | undefined {
     const row = this.db.prepare('SELECT local_date FROM fox_daily_posts WHERE guild_id = ?').get(guildId) as { local_date?: string } | undefined;
     return row?.local_date;

@@ -68,4 +68,37 @@ CREATE TABLE IF NOT EXISTS fox_daily_posts (
 );
 `,
   },
+  {
+    name: '004_community_utilities.sql',
+    sql: `
+CREATE TABLE IF NOT EXISTS community_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id TEXT NOT NULL,
+  creator_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  starts_at INTEGER NOT NULL,
+  channel_id TEXT NOT NULL,
+  reminder_sent INTEGER NOT NULL DEFAULT 0,
+  cancelled INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS community_events_due_idx ON community_events(cancelled, reminder_sent, starts_at);
+CREATE TABLE IF NOT EXISTS community_event_rsvps (
+  event_id INTEGER NOT NULL REFERENCES community_events(id),
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (event_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS community_suggestions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  message_id TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+`,
+  },
 ];
