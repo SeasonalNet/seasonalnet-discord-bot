@@ -4,6 +4,7 @@ import { utilityCommands } from './utility/commands.js';
 import { moderationCommands } from './moderation/commands.js';
 import { loadAgentCommands } from './agents/commands.js';
 import { welcomeModule } from './welcome/index.js';
+import { foxModule } from './fox/index.js';
 
 export function loadModules(settings: Settings): BotModule[] {
   return [
@@ -20,6 +21,7 @@ export function loadModules(settings: Settings): BotModule[] {
       commands: loadAgentCommands(settings),
     },
     welcomeModule,
+    foxModule,
   ];
 }
 

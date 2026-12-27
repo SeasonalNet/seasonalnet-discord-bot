@@ -85,6 +85,18 @@ export interface WelcomeConfig {
   guilds: Record<string, WelcomeGuildSettings>;
 }
 
+export interface FoxGuildSettings {
+  enabled: boolean;
+  channel_id: string;
+  time: string;
+  timezone: string;
+}
+
+export interface FoxConfig {
+  enabled: boolean;
+  guilds: Record<string, FoxGuildSettings>;
+}
+
 export interface Settings {
   commands: {
     auto_sync: boolean;
@@ -136,6 +148,7 @@ export interface Settings {
     };
   };
   welcome: WelcomeConfig;
+  fox: FoxConfig;
   cdn: {
     /** Base URL for the SeasonalNet icon CDN. Defaults to https://cdn.seasonalnet.org */
     icon_base_url: string;
@@ -352,6 +365,10 @@ const DEFAULTS: Settings = {
     enabled: false,
     guilds: {},
   },
+  fox: {
+    enabled: false,
+    guilds: {},
+  },
   cdn: {
     icon_base_url: 'https://cdn.seasonalnet.org',
   },
@@ -471,6 +488,21 @@ export function loadSettings(): Settings {
       ...(parsed.welcome ?? {}),
       guilds: mergeWelcomeGuilds(parsed.welcome?.guilds),
     },
+    fox: {
+      ...DEFAULTS.fox,
+      ...(parsed.fox ?? {}),
+      guilds: Object.fromEntries(
+        Object.entries(parsed.fox?.guilds ?? {}).map(([guildId, value]) => [
+          guildId,
+          {
+            enabled: value.enabled ?? false,
+            channel_id: value.channel_id ?? '',
+            time: value.time ?? '09:00',
+            timezone: value.timezone ?? 'UTC',
+          },
+        ]),
+      ),
+    },
     cdn: { ...DEFAULTS.cdn, ...(parsed.cdn ?? {}) },
   };
 
@@ -513,6 +545,24 @@ export function loadSettings(): Settings {
       if (!(target.model ?? providerSettings.default_model).trim()) {
         throw new Error(`Agent target ${targetId} must set model or configure a provider default_model.`);
       }
+    }
+  }
+
+  for (const [guildId, guildSettings] of Object.entries(merged.fox.guilds)) {
+    if (!/^\d{16,20}$/.test(guildId)) {
+      throw new Error(`Invalid fox guild id: ${guildId}. Expected a Discord snowflake.`);
+    }
+    if (!guildSettings.enabled) continue;
+    if (!/^\d{16,20}$/.test(guildSettings.channel_id)) {
+      throw new Error(`Fox guild ${guildId} must set a valid channel_id.`);
+    }
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(guildSettings.time)) {
+      throw new Error(`Fox guild ${guildId} must set time in HH:MM format.`);
+    }
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: guildSettings.timezone });
+    } catch {
+      throw new Error(`Fox guild ${guildId} has an invalid timezone: ${guildSettings.timezone}`);
     }
   }
 

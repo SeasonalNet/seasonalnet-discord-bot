@@ -51,6 +51,7 @@ A SeasonalNet Discord bot for utility, moderation, welcome automation, and agent
 ### Passive behavior
 
 - Guild welcome messages when the welcome module is enabled in config
+- Scheduled daily fox images in configured guild channels
 
 ## Repository layout
 
@@ -187,6 +188,19 @@ Targets can set `provider: seasonal_agent`, `provider: openai`, or `provider: an
 - per-guild welcome settings
 - delivery mode: `channel`, `dm`, or `channel_and_dm`
 - `channel_id`, template text, mention behavior, and optional auto-delete timing
+
+### `fox`
+
+- `enabled`: opt in to scheduled posting (defaults to `false`)
+- `guilds.<guild_id>.enabled`: enable posting for a guild
+- `channel_id`: destination channel
+- `time`: daily local wall-clock time in `HH:MM` (24-hour) format
+- `timezone`: IANA timezone, such as `America/Los_Angeles`
+
+The bot fetches one image from the public `randomfox.ca` API at the configured
+schedule. Successful posts are recorded in SQLite so a restart does not repost
+the same guild's fox on the same local calendar day. If fetching or delivery
+fails, the scheduler retries on a later check.
 
 ### `cdn`
 

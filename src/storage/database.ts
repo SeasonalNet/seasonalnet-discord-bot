@@ -253,6 +253,18 @@ export class Database {
     `).run(detailsJson, id);
   }
 
+  getFoxPostDate(guildId: string): string | undefined {
+    const row = this.db.prepare('SELECT local_date FROM fox_daily_posts WHERE guild_id = ?').get(guildId) as { local_date?: string } | undefined;
+    return row?.local_date;
+  }
+
+  setFoxPostDate(guildId: string, localDate: string): void {
+    this.db.prepare(`
+      INSERT INTO fox_daily_posts (guild_id, local_date) VALUES (?, ?)
+      ON CONFLICT(guild_id) DO UPDATE SET local_date = excluded.local_date
+    `).run(guildId, localDate);
+  }
+
   setModelPreference(userId: string, provider: 'openai' | 'anthropic', model: string): void {
     this.db.prepare(`
       INSERT INTO user_model_preferences (user_id, provider, model, updated_at)

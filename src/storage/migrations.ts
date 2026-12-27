@@ -59,4 +59,13 @@ CREATE TABLE IF NOT EXISTS user_model_preferences (
 );
 `,
   },
+  {
+    name: '003_fox_posts.sql',
+    sql: `
+CREATE TABLE IF NOT EXISTS fox_daily_posts (
+  guild_id TEXT PRIMARY KEY,
+  local_date TEXT NOT NULL
+);
+`,
+  },
 ];
