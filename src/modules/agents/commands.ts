@@ -1,9 +1,9 @@
-import { SlashCommandBuilder } from 'discord.js';
+import { MessageFlags, SlashCommandBuilder } from 'discord.js';
 
 import type { ChatCommand } from '../../core/types.js';
 import type { AppContext } from '../../core/app-context.js';
 import type { Settings } from '../../core/config.js';
-import { agentReplyEmbed } from '../../ui/embeds.js';
+import { agentReplyEmbed, successEmbed } from '../../ui/embeds.js';
 import { askAgent, listEnabledAgentTargets, resolveAgentTarget, type AgentTargetId } from './service.js';
 
 function buildAskCommand(settings: Settings): ChatCommand {
@@ -99,7 +99,7 @@ function buildModelCommand(settings: Settings): ChatCommand {
       const model = interaction.options.getString('model', true).trim();
       if (!providers.includes(provider)) throw new Error(`Provider ${provider} is not enabled.`);
       context.database.setModelPreference(interaction.user.id, provider, model);
-      await interaction.reply({ content: `Saved ${provider} model preference: ${model}`, ephemeral: true });
+      await interaction.reply({ embeds: [successEmbed('Model preference saved', `Saved ${provider} model preference: ${model}`)], flags: MessageFlags.Ephemeral });
     },
   };
 }

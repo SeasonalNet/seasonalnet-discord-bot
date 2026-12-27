@@ -108,7 +108,7 @@ const suggestionCommand: ChatCommand = {
         error: error instanceof Error ? error.message : String(error),
       });
     }
-    await interaction.reply({ content: `Your suggestion was sent to the community suggestions channel.${threadLink}`, flags: MessageFlags.Ephemeral });
+    await interaction.reply({ embeds: [successEmbed('Suggestion sent', `Your suggestion was sent to the community suggestions channel.${threadLink}`)], flags: MessageFlags.Ephemeral });
   },
 };
 
@@ -125,7 +125,7 @@ export const communityModule: BotModule = {
         const attendees = context.database.getEventRsvps(event.id, event.guildId);
         void Promise.all(attendees.map(async (userId) => {
           const user = await context.client.users.fetch(userId).catch(() => null);
-          await user?.send(`Reminder: **${event.title}** starts <t:${Math.floor(event.startsAt / 1000)}:R>.${event.description ? `\n${event.description}` : ''}`).catch(() => undefined);
+          await user?.send({ embeds: [infoEmbed('Event reminder', `**${event.title}** starts <t:${Math.floor(event.startsAt / 1000)}:R>.${event.description ? `\n${event.description}` : ''}`)] }).catch(() => undefined);
         })).then(() => context.database.markCommunityReminderSent(event.id)).finally(() => remindersInFlight.delete(event.id));
       }
     }, 60_000);

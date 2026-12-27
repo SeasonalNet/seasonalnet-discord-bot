@@ -4,6 +4,7 @@ import {
     PermissionsBitField,
 } from 'discord.js';
 
+import { infoEmbed } from '../ui/embeds.js';
 import { ScopeError } from './errors.js';
 import { resolveInteractionScopes, hasScope } from './scopes.js';
 import type { AppContext } from './app-context.js';
@@ -35,12 +36,13 @@ export function ensureDiscordPermission(
 }
 
 export async function replyEphemeral(interaction: ChatInputCommandInteraction, content: string): Promise<void> {
+  const payload = { embeds: [infoEmbed('Notice', content)], flags: 'Ephemeral' as const };
   if (interaction.deferred || interaction.replied) {
-    await interaction.followUp({ content, flags: 'Ephemeral' });
+    await interaction.followUp(payload);
     return;
   }
 
-  await interaction.reply({ content, flags: 'Ephemeral' });
+  await interaction.reply(payload);
 }
 
 export const DiscordPermissions = PermissionsBitField.Flags;
