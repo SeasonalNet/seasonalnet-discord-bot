@@ -93,8 +93,22 @@ const suggestionCommand: ChatCommand = {
     const idea = interaction.options.getString('idea', true).trim();
     if (!idea) throw new Error('Suggestion cannot be empty.');
     const message = await channel.send({ embeds: [infoEmbed('Member suggestion', idea)], allowedMentions: { parse: [] } });
-    context.database.saveSuggestion({ guildId, userId: interaction.user.id, messageId: message.id, content: idea });
-    await interaction.reply({ content: 'Your suggestion was sent to the community suggestions channel.', flags: MessageFlags.Ephemeral });
+    const suggestionId = context.database.saveSuggestion({ guildId, userId: interaction.user.id, messageId: message.id, content: idea });
+    let threadLink = '';
+    try {
+      const thread = await message.startThread({
+        name: `Suggestion #${suggestionId}: ${idea}`.slice(0, 100),
+        autoArchiveDuration: 1440,
+      });
+      threadLink = ` Discussion: ${thread}.`;
+    } catch (error) {
+      context.logger.warn('Could not open a public thread for suggestion.', {
+        guildId,
+        suggestionId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    await interaction.reply({ content: `Your suggestion was sent to the community suggestions channel.${threadLink}`, flags: MessageFlags.Ephemeral });
   },
 };
 
